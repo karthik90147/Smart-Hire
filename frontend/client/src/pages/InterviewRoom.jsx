@@ -1,20 +1,33 @@
-  import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import api from '../services/api';
+// MAIN AGENDA: where the candidate takes the AI text interview, ONE question at a time.
+// The page asks the server for "the next question", shows it, sends the typed answer (the server
+// scores it with AI in the same request), then asks for the next one. When no questions are
+// left it moves to the results page, which shows a thank-you to candidates.
+//
+// The server decides the order of questions, so a candidate cannot skip ahead.
+//
+// Backend calls: POST /api/interviews/:id/start, GET /api/interviews/:id/next,
+//                POST /api/interviews/:id/answer  { questionId, answer }
 
-// Settings you may need to match to your backend (see "Check these" below the code).
-const TOTAL_QUESTIONS = 5;
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
+import api from '../services/api';
+import Notice from '../components/Notice';
+import { Spinner } from '../components/ui';
+
+const DEFAULT_TOTAL = 5;
 const QUESTION_ID_FIELD = 'questionId'; // the body field your answer route reads for the question id
 const MIN_ANSWER = 10;
-const MAX_ANSWER = 5000;                // same limit as the InterviewResponse model
+const MAX_ANSWER = 5000; // same limit as the InterviewResponse model
 
 export default function InterviewRoom() {
-  const { id } = useParams();            // the interview id from the URL
+  const { id } = useParams(); // the interview id from the URL
   const navigate = useNavigate();
 
   const [question, setQuestion] = useState(null);
+  const [total, setTotal] = useState(DEFAULT_TOTAL);
   const [answer, setAnswer] = useState('');
-  const [loading, setLoading] = useState(true);       // first load only
+  const [loading, setLoading] = useState(true); // first load only
   const [submitting, setSubmitting] = useState(false); // while an answer is being sent and scored
   const [error, setError] = useState('');
 
@@ -33,6 +46,7 @@ export default function InterviewRoom() {
         goToResults();
         return;
       }
+      if (Number.isFinite(res.data.total)) setTotal(res.data.total);
       setQuestion(res.data.question ?? res.data);
     } catch (err) {
       if (afterAnswer && err.response?.status === 400) {
@@ -83,58 +97,75 @@ export default function InterviewRoom() {
     }
   }
 
-  if (loading) return <p>Loading your interview...</p>;
-
-  if (!question) {
+  if (loading) {
     return (
-      <div className="space-y-3">
-        <p className="rounded bg-red-50 p-3 text-sm text-red-700">{error || 'No question available.'}</p>
-        <Link to="/candidate" className="text-sm text-indigo-600">← Back to my page</Link>
-        {' · '}
-        <Link to={`/interview/${id}/results`} className="text-sm text-indigo-600">View results</Link>
+      <div className="grid min-h-[40vh] place-items-center text-center">
+        <div className="space-y-3"><Spinner className="mx-auto h-7 w-7" /><p className="text-sm text-muted">Loading your interview...</p></div>
       </div>
     );
   }
 
-  const progress = ((question.order - 1) / TOTAL_QUESTIONS) * 100;
+  if (!question) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4">
+        <Notice>{error || 'No question available.'}</Notice>
+        <div className="flex gap-3 text-sm">
+          <Link to="/candidate" className="link">Back to my page</Link>
+          <Link to={`/interview/${id}/results`} className="link">View summary</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const current = question.order; // 1-based position of this question
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-2xl space-y-5">
+      {/* progress: one segment per question, filled up to the current one */}
       <div>
-        <div className="mb-1 flex justify-between text-sm text-slate-500">
-          <span>Question {question.order} of {TOTAL_QUESTIONS}</span>
-          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{question.type}</span>
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="font-semibold">Question {current} of {total}</span>
+          <span className="chip-neutral capitalize">{question.type}</span>
         </div>
-        <div className="h-2 rounded bg-slate-200">
-          <div className="h-2 rounded bg-indigo-600 transition-all" style={{ width: `${progress}%` }} />
+        <div className="flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={current}>
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < current ? 'bg-brand-600' : 'bg-slate-200'}`} />
+          ))}
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-        <p className="text-lg font-medium">{question.text}</p>
+      <form onSubmit={handleSubmit} className="card space-y-4 p-6 sm:p-8">
+        <h1 className="text-xl font-bold leading-snug sm:text-2xl">{question.text}</h1>
 
-        <textarea
-          className="w-full rounded border border-slate-300 p-3"
-          rows={8}
-          maxLength={MAX_ANSWER}
-          placeholder="Type your answer here..."
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          disabled={submitting}
-        />
-        <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>{answer.length} / {MAX_ANSWER}</span>
-          <span>You cannot change an answer after submitting.</span>
+        <div>
+          <label htmlFor="answer" className="sr-only">Your answer</label>
+          <textarea
+            id="answer"
+            className="input min-h-48 leading-relaxed"
+            rows={8}
+            maxLength={MAX_ANSWER}
+            placeholder="Type your answer here. Explain your thinking in your own words."
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            disabled={submitting}
+          />
+          <div className="mt-1.5 flex items-center justify-between text-xs text-muted">
+            <span>{answer.length} / {MAX_ANSWER}</span>
+            <span>You cannot change an answer after submitting.</span>
+          </div>
         </div>
 
-        {error && <p className="text-sm text-red-700">{error}</p>}
+        <Notice>{error}</Notice>
 
-        <button
-          disabled={submitting}
-          className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50"
-        >
-          {submitting ? 'Submitting and scoring (a few seconds)...' : 'Submit answer'}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="flex items-center gap-1.5 text-xs text-muted">
+            <Sparkles className="h-3.5 w-3.5 text-ai-600" aria-hidden="true" />
+            AI scores each answer. A recruiter reviews the results.
+          </p>
+          <button disabled={submitting} className="btn btn-primary">
+            {submitting ? 'Submitting and scoring (a few seconds)...' : 'Submit answer'}
+          </button>
+        </div>
       </form>
     </div>
   );

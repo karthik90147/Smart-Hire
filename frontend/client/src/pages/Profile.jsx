@@ -12,15 +12,14 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Notice from '../components/Notice';
+import { Avatar, PageHeader, Spinner } from '../components/ui';
 
-// The body field names your PUT /auth/password route reads. Change here if yours differ.
+// The body field names your PUT /auth/password route reads.
 const CURRENT_FIELD = 'currentPassword';
 const NEW_FIELD = 'newPassword';
 
-const input = 'w-full rounded border border-slate-300 p-2';
-
 export default function Profile() {
-  const { setUser } = useAuth(); // setUser exists only if your AuthContext shares it (optional)
+  const { setUser } = useAuth(); // lets us refresh the name shown in the navbar after saving
   const [form, setForm] = useState(null);
   const [account, setAccount] = useState({ email: '', role: '' });
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
@@ -45,7 +44,11 @@ export default function Profile() {
       .catch(() => setProfileMsg({ type: 'error', text: 'Could not load your profile' }));
   }, []);
 
-  if (!form) return profileMsg.text ? <Notice>{profileMsg.text}</Notice> : <p>Loading...</p>;
+  if (!form) {
+    return profileMsg.text
+      ? <Notice>{profileMsg.text}</Notice>
+      : <div className="grid min-h-[30vh] place-items-center"><Spinner className="h-7 w-7" /></div>;
+  }
 
   // One handler for every input: the input's `name` matches the key in `form`.
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -94,53 +97,73 @@ export default function Profile() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-8">
-      <section>
-        <h1 className="mb-2 text-xl font-semibold">My profile</h1>
-        <form onSubmit={saveProfile} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm text-slate-500">
-            {account.email} · <span className="capitalize">{account.role}</span>
-          </p>
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="My profile" subtitle="Keep your details up to date. Recruiters see your name, headline and skills." />
 
-          <label className="block text-sm">Name
-            <input className={input} name="name" value={form.name} onChange={handleChange} required />
-          </label>
-          <label className="block text-sm">Phone
-            <input className={input} name="phone" value={form.phone} onChange={handleChange} />
-          </label>
-          <label className="block text-sm">Headline
-            <input className={input} name="headline" placeholder="e.g. MERN developer" value={form.headline} onChange={handleChange} />
-          </label>
-          <label className="block text-sm">Skills (comma separated)
-            <input className={input} name="skills" value={form.skills} onChange={handleChange} />
-          </label>
-          <label className="block text-sm">Years of experience
-            <input className={input} type="number" min="0" max="60" name="experienceYears" value={form.experienceYears} onChange={handleChange} />
-          </label>
+      <div className="space-y-6">
+        <form onSubmit={saveProfile} className="card space-y-5 p-6">
+          <div className="flex items-center gap-4 border-b border-line pb-5">
+            <Avatar name={form.name} className="h-14 w-14 text-lg" />
+            <div>
+              <p className="font-bold">{account.email}</p>
+              <p className="text-sm capitalize text-muted">{account.role}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="name" className="label">Name</label>
+              <input id="name" className="input" name="name" value={form.name} onChange={handleChange} required />
+            </div>
+            <div>
+              <label htmlFor="phone" className="label">Phone</label>
+              <input id="phone" className="input" name="phone" value={form.phone} onChange={handleChange} />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="headline" className="label">Headline</label>
+            <input id="headline" className="input" name="headline" placeholder="e.g. MERN developer" value={form.headline} onChange={handleChange} />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-[1fr_160px]">
+            <div>
+              <label htmlFor="skills" className="label">Skills</label>
+              <input id="skills" className="input" name="skills" value={form.skills} onChange={handleChange} />
+              <p className="mt-1.5 text-xs text-muted">Separate skills with commas.</p>
+            </div>
+            <div>
+              <label htmlFor="experienceYears" className="label">Years of experience</label>
+              <input id="experienceYears" className="input" type="number" min="0" max="60" name="experienceYears" value={form.experienceYears} onChange={handleChange} />
+            </div>
+          </div>
 
           <Notice type={profileMsg.type}>{profileMsg.text}</Notice>
-          <button disabled={saving} className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50">
-            {saving ? 'Saving...' : 'Save profile'}
-          </button>
+          <button disabled={saving} className="btn btn-primary">{saving ? 'Saving...' : 'Save profile'}</button>
         </form>
-      </section>
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">Change password</h2>
-        <form onSubmit={changePassword} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-          <input className={input} type="password" placeholder="Current password" autoComplete="current-password"
-            value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required />
-          <input className={input} type="password" placeholder="New password (8+ characters)" autoComplete="new-password"
-            value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required />
-          <input className={input} type="password" placeholder="Repeat new password" autoComplete="new-password"
-            value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} required />
+        <form onSubmit={changePassword} className="card space-y-5 p-6">
+          <h2 className="text-lg font-bold">Change password</h2>
+          <div>
+            <label htmlFor="current" className="label">Current password</label>
+            <input id="current" className="input" type="password" autoComplete="current-password"
+              value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="next" className="label">New password</label>
+              <input id="next" className="input" type="password" autoComplete="new-password" placeholder="8 or more characters"
+                value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required />
+            </div>
+            <div>
+              <label htmlFor="confirm" className="label">Repeat new password</label>
+              <input id="confirm" className="input" type="password" autoComplete="new-password"
+                value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} required />
+            </div>
+          </div>
 
           <Notice type={pwMsg.type}>{pwMsg.text}</Notice>
-          <button disabled={changing} className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50">
-            {changing ? 'Changing...' : 'Change password'}
-          </button>
+          <button disabled={changing} className="btn btn-secondary">{changing ? 'Changing...' : 'Change password'}</button>
         </form>
-      </section>
+      </div>
     </div>
   );
 }

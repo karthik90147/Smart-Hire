@@ -1,42 +1,47 @@
+// MAIN AGENDA: the candidate's home page. Three things in one place:
+//   1. My interviews     start or continue an AI text interview that a recruiter created for you
+//   2. My applications   every job you applied to and its current status
+//   3. My resumes        upload a PDF resume (up to 2 MB) and see the ones you already have
+//
+// Backend calls: GET /api/resumes/mine, GET /api/applications/mine, GET /api/interviews/mine,
+//                POST /api/resumes (multipart file upload)
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Briefcase, FileText, MessageSquareText, Play, Upload } from 'lucide-react';
 import api from '../services/api';
-
-const STATUS_STYLE = {
-  applied: 'bg-slate-100 text-slate-700',
-  under_review: 'bg-blue-100 text-blue-700',
-  shortlisted: 'bg-green-100 text-green-700',
-  interview_scheduled: 'bg-purple-100 text-purple-700',
-  interview_completed: 'bg-indigo-100 text-indigo-700',
-  selected: 'bg-emerald-100 text-emerald-800',
-  rejected: 'bg-red-100 text-red-700',
-};
+import Notice from '../components/Notice';
+import { EmptyState, PageHeader, StatusBadge } from '../components/ui';
+import { pretty } from '../constants/status';
 
 export default function Candidate() {
   const [resumes, setResumes] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [interviews, setInterviews] = useState([]);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [uploading, setUploading] = useState(false);
-  const [interviews, setInterviews] = useState([]);
-  
+
   async function loadAll() {
-  try{
-    const [r, a, i] = await Promise.all([
-      api.get('/resumes/mine'),
-      api.get('/applications/mine'),
-      api.get('/interviews/mine'),
-    ]);
-    setResumes(r.data); setApplications(a.data); setInterviews(i.data);
-  } catch (err) {
-    setMessage({ type: 'error', text: 'Could not load your data' });
+    try {
+      // Promise.all starts the three requests at the same time, so the page loads faster.
+      const [r, a, i] = await Promise.all([
+        api.get('/resumes/mine'),
+        api.get('/applications/mine'),
+        api.get('/interviews/mine'),
+      ]);
+      setResumes(r.data);
+      setApplications(a.data);
+      setInterviews(i.data);
+    } catch {
+      setMessage({ type: 'error', text: 'Could not load your data' });
+    }
   }
-}
 
   useEffect(() => { loadAll(); }, []);
 
   async function handleUpload(e) {
     const file = e.target.files[0];
-    e.target.value = '';                       // lets you pick the same file again later
+    e.target.value = ''; // lets you pick the same file again later
     if (!file) return;
 
     // Quick checks for a friendly message. The server checks again, so these are only for convenience.
@@ -50,92 +55,116 @@ export default function Candidate() {
     }
 
     const data = new FormData();
-    data.append('resume', file);               // the field name the server expects
+    data.append('resume', file); // the field name the server expects
     setUploading(true);
     try {
       await api.post('/resumes', data);
       setMessage({ type: 'success', text: 'Resume uploaded' });
       await loadAll();
     } catch (err) {
-      setMessage({type: 'error', text: err.response?.data?.message || 'Upload failed' })
+      setMessage({ type: 'error', text: err.response?.data?.message || 'Upload failed' });
     } finally {
       setUploading(false);
     }
   }
 
   return (
-    <div className="space-y-8">
-      {message.text && (
-        <p className={`rounded p-2 text-sm ${message.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
-          {message.text}
-        </p>
-      )}
+    <div>
+      <PageHeader title="My page" subtitle="Your interviews, applications and resumes in one place." />
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">My resumes</h2>
-        <label className="inline-block cursor-pointer rounded bg-indigo-600 px-3 py-2 text-sm font-medium text-white">
-          {uploading ? 'Uploading...' : 'Upload PDF resume'}
-          <input type="file" accept="application/pdf" className="hidden" onChange={handleUpload} disabled={uploading} />
-        </label>
-        <p className="mt-1 text-xs text-slate-500">PDF with selectable text, up to 2 MB. Scanned images are not supported yet.</p>
-        <ul className="mt-3 space-y-1">
-          {resumes.map((r) => (
-            <li key={r._id} className="rounded border border-slate-200 bg-white p-2 text-sm">
-              {r.fileName} <span className="text-slate-400">· {new Date(r.createdAt).toLocaleDateString()}</span>
-            </li>
-          ))}
-          {resumes.length === 0 && <li className="text-sm text-slate-500">No resumes yet.</li>}
-        </ul>
-      </section>
+      <div className="mb-6"><Notice type={message.type}>{message.text}</Notice></div>
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">My interviews</h2>
-        <ul className="space-y-2">
-          {interviews.map((i) => (
-            <li key={i._id} className="flex items-center justify-between rounded border border-slate-200 bg-white p-3">
-              <div>
-                <p className="font-medium">{i.application?.job?.title ?? 'Job'}</p>
-                <p className="text-sm text-slate-500">Status: {i.status.replace(/_/g, ' ')}</p>
-              </div>
-              {(i.status === 'scheduled' || i.status === 'in_progress') && (
-                <Link
-                  to={`/interview/${i._id}`}
-                  className="rounded bg-indigo-600 px-3 py-2 text-sm font-medium text-white"
-                >
-                  {i.status === 'scheduled' ? 'Start' : 'Continue'}
-                </Link>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
+          {/* ---------- interviews ---------- */}
+          <section>
+            <h2 className="mb-3 text-lg font-bold">My interviews</h2>
+            <ul className="space-y-3">
+              {interviews.map((i) => (
+                <li key={i._id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-ai-50 text-ai-600">
+                      <MessageSquareText className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="font-semibold">{i.application?.job?.title ?? 'Job'}</p>
+                      <p className="text-sm capitalize text-muted">Status: {pretty(i.status)}</p>
+                    </div>
+                  </div>
+                  {(i.status === 'scheduled' || i.status === 'in_progress') && (
+                    <Link to={`/interview/${i._id}`} className="btn btn-ai btn-sm">
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      {i.status === 'scheduled' ? 'Start' : 'Continue'}
+                    </Link>
+                  )}
+                  {i.status === 'completed' && (
+                    <Link to={`/interview/${i._id}/results`} className="btn btn-secondary btn-sm">View summary</Link>
+                  )}
+                </li>
+              ))}
+              {interviews.length === 0 && (
+                <li>
+                  <EmptyState icon={MessageSquareText} title="No interviews yet">
+                    When a recruiter shortlists you, your interview appears here.
+                  </EmptyState>
+                </li>
               )}
-              {i.status === 'completed' && (
-                <Link
-                  to={`/interview/${i._id}/results`}
-                  className="rounded bg-indigo-600 px-3 py-2 text-sm font-medium text-white"
-                >
-                  View results
-                </Link>
-              )}
-            </li>
-          ))}
-          {interviews.length === 0 && <li className="text-sm text-slate-500">No interviews yet.</li>}
-        </ul>
-      </section>
+            </ul>
+          </section>
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">My applications</h2>
-        <ul className="space-y-2">
-          {applications.map((a) => (
-            <li key={a._id} className="flex items-center justify-between rounded border border-slate-200 bg-white p-3">
-              <div>
-                <p className="font-medium">{a.job?.title ?? 'Job no longer available'}</p>
-                <p className="text-sm text-slate-500">{a.job?.location}</p>
-              </div>
-              <span className={`rounded-full px-2 py-1 text-xs font-medium ${STATUS_STYLE[a.status]}`}>
-                {a.status.replace('_', ' ')}
-              </span>
-            </li>
-          ))}
-          {applications.length === 0 && <li className="text-sm text-slate-500">You haven't applied to any jobs yet.</li>}
-        </ul>
-      </section>
+          {/* ---------- applications ---------- */}
+          <section>
+            <h2 className="mb-3 text-lg font-bold">My applications</h2>
+            <ul className="space-y-3">
+              {applications.map((a) => (
+                <li key={a._id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div>
+                    <p className="font-semibold">{a.job?.title ?? 'Job no longer available'}</p>
+                    <p className="text-sm text-muted">
+                      {a.job?.location}
+                      {a.createdAt && ` · applied ${new Date(a.createdAt).toLocaleDateString()}`}
+                    </p>
+                  </div>
+                  <StatusBadge status={a.status} />
+                </li>
+              ))}
+              {applications.length === 0 && (
+                <li>
+                  <EmptyState
+                    icon={Briefcase} title="You haven't applied to any jobs yet"
+                    action={<Link to="/jobs" className="btn btn-primary btn-sm">Browse jobs</Link>}
+                  >
+                    Find a role you like and apply with one of your resumes.
+                  </EmptyState>
+                </li>
+              )}
+            </ul>
+          </section>
+        </div>
+
+        {/* ---------- resumes ---------- */}
+        <aside className="card p-5 lg:sticky lg:top-24">
+          <h2 className="text-lg font-bold">My resumes</h2>
+
+          <label className={`mt-4 flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center transition-colors hover:border-brand-500 hover:bg-brand-50 ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
+            <Upload className="h-5 w-5 text-brand-600" aria-hidden="true" />
+            <span className="text-sm font-semibold">{uploading ? 'Uploading...' : 'Upload PDF resume'}</span>
+            <span className="text-xs text-muted">PDF with selectable text, up to 2 MB. Scanned images are not supported yet.</span>
+            <input type="file" accept="application/pdf" className="sr-only" onChange={handleUpload} disabled={uploading} />
+          </label>
+
+          <ul className="mt-4 space-y-2">
+            {resumes.map((r) => (
+              <li key={r._id} className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
+                <FileText className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate font-medium">{r.fileName}</span>
+                <span className="shrink-0 text-xs text-muted">{new Date(r.createdAt).toLocaleDateString()}</span>
+              </li>
+            ))}
+            {resumes.length === 0 && <li className="text-sm text-muted">No resumes yet.</li>}
+          </ul>
+        </aside>
+      </div>
     </div>
   );
 }

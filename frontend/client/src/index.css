@@ -1,1 +1,119 @@
+/* MAIN AGENDA: the design system of AI SmartHire, in one file.
+   Every colour, font, shadow and "building block" class lives here, so the look of the whole
+   app can be changed from this single place.
+
+   Reading order:
+   1. @theme       the design tokens (colours, font, shadows). Tailwind turns each one into classes,
+                   e.g. --color-brand-600 becomes bg-brand-600, text-brand-600, border-brand-600.
+   2. @layer base  page-wide defaults (background, text colour, keyboard focus ring).
+   3. components   reusable classes (.btn, .card, .input ...) so pages stay short and consistent.
+
+   Colour meaning used across the app:
+     indigo = main actions and navigation     violet = anything done by AI
+     green / amber / rose = status and score  slate = secondary text and borders */
+
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f5f6fb;   /* page background: a cool grey, so white cards stand out */
+  --color-ink: #16163a;      /* main text: deep indigo-black, softer than pure black */
+  --color-muted: #5b5e7e;    /* secondary text */
+  --color-line: #e4e6f2;     /* borders and dividers */
+
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e3ff;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-900: #2b2878;
+
+  --color-ai-50: #f6f1ff;    /* AI features always use violet, so people learn "violet = AI" */
+  --color-ai-100: #ebe1ff;
+  --color-ai-600: #7c3aed;
+  --color-ai-700: #6d28d9;
+
+  --shadow-card: 0 1px 2px rgb(22 22 58 / 0.04), 0 6px 20px rgb(22 22 58 / 0.05);
+  --shadow-pop: 0 10px 34px rgb(22 22 58 / 0.14);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+  /* Visible focus for keyboard users (Tab key) */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+  /* People who turn off animations in their system settings get none */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* ---------- surfaces ---------- */
+  .card {
+    @apply rounded-2xl border border-line bg-white shadow-card;
+  }
+
+  /* ---------- buttons: use as  className="btn btn-primary" ---------- */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-xs;
+  }
+  .btn-primary {
+    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+  }
+  .btn-secondary {
+    @apply border border-line bg-white text-ink hover:bg-slate-50;
+  }
+  .btn-soft {
+    @apply bg-brand-50 text-brand-700 hover:bg-brand-100;
+  }
+  .btn-ai {
+    @apply bg-ai-600 text-white shadow-sm hover:bg-ai-700;
+  }
+  .btn-danger {
+    @apply border border-rose-200 bg-white text-rose-700 hover:bg-rose-50;
+  }
+
+  /* ---------- forms ---------- */
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50;
+  }
+
+  /* Dropdowns: hide the browser's own arrow and draw one that matches the design */
+  select.input {
+    @apply cursor-pointer appearance-none pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%235b5e7e'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    background-size: 1.1rem;
+  }
+
+  /* ---------- small pieces ---------- */
+  .chip {
+    @apply inline-flex items-center rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700;
+  }
+  .chip-neutral {
+    @apply inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700;
+  }
+  .link {
+    @apply font-semibold text-brand-600 hover:underline;
+  }
+}
