@@ -15,9 +15,11 @@
 
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, CheckCircle2, Printer, Sparkles, TrendingUp } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Notice from '../components/Notice';
+import { ScoreRing, Spinner } from '../components/ui';
 import { normalizeResults } from '../utils/normalize';
 import { pretty } from '../constants/status';
 
@@ -36,15 +38,23 @@ function ScoreBar({ label, value }) {
   const width = valid ? Math.min(10, Math.max(0, n)) * 10 : 0;
   return (
     <div>
-      <div className="flex justify-between text-xs text-slate-600">
-        <span>{label}</span>
-        <span>{valid ? `${n}/10` : '-'}</span>
+      <div className="flex justify-between text-xs">
+        <span className="text-muted">{label}</span>
+        <span className="font-semibold">{valid ? `${n}/10` : '-'}</span>
       </div>
-      <div className="mt-1 h-1.5 rounded bg-slate-200">
-        <div className="h-1.5 rounded bg-[#257de0]" style={{ width: `${width}%` }} />
+      <div className="mt-1 h-1.5 rounded-full bg-slate-200">
+        <div className="h-1.5 rounded-full bg-brand-600" style={{ width: `${width}%` }} />
       </div>
     </div>
   );
+}
+
+function overallCaption(score) {
+  const n = Number(score);
+  if (!Number.isFinite(n)) return '';
+  if (n >= 70) return 'Strong interview';
+  if (n >= 40) return 'Mixed interview';
+  return 'Weak interview';
 }
 
 export default function InterviewResults() {
@@ -93,26 +103,27 @@ export default function InterviewResults() {
   // Candidate view: confirmation only. The AI scores stay with the recruiter, who decides.
   if (!isRecruiter) {
     return (
-      <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-slate-200 bg-white p-6 text-center">
-        <h1 className="text-xl font-semibold">Thank you!</h1>
-        <p className="text-sm text-slate-600">
+      <div className="card mx-auto max-w-xl space-y-4 p-8 text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+          <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+        </span>
+        <h1 className="text-2xl font-bold">Thank you!</h1>
+        <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">
           Your interview answers have been submitted. The recruiter will review them and get back to you.
           You can follow your application status on your page.
         </p>
-        <Link to="/candidate" className="inline-block rounded bg-indigo-600 px-4 py-2 text-sm text-white">
-          Back to my page
-        </Link>
+        <Link to="/candidate" className="btn btn-primary">Back to my page</Link>
       </div>
     );
   }
 
-  if (loading) return <p>Loading results...</p>;
+  if (loading) return <div className="grid min-h-[30vh] place-items-center"><Spinner className="h-7 w-7" /></div>;
 
   if (!data) {
     return (
       <div className="space-y-3">
         <Notice>{error || 'No results found.'}</Notice>
-        <Link to={backTo} className="text-sm text-indigo-600">← Back</Link>
+        <Link to={backTo} className="link text-sm">Back</Link>
       </div>
     );
   }
@@ -123,9 +134,9 @@ export default function InterviewResults() {
   if (!view.recognized) {
     return (
       <div className="space-y-3">
-        <Link to={backTo} className="text-sm text-indigo-600">← Back</Link>
+        <Link to={backTo} className="link text-sm">Back</Link>
         <Notice>The results came back in a shape this page does not know yet. Raw data:</Notice>
-        <pre className="overflow-auto rounded bg-slate-900 p-3 text-xs text-slate-100">
+        <pre className="overflow-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">
           {JSON.stringify(data, null, 2)}
         </pre>
       </div>
@@ -137,110 +148,118 @@ export default function InterviewResults() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
-        <Link to={backTo} className="text-sm text-indigo-600">← Back</Link>
-        <button onClick={() => window.print()} className="rounded border border-slate-300 px-2 py-1 text-sm">
-          Print
+        <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+        </Link>
+        <button onClick={() => window.print()} className="btn btn-secondary btn-sm print:hidden">
+          <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print
         </button>
       </div>
 
-      <h1 className="text-xl font-semibold">
-        Interview results <span className="text-sm font-normal text-slate-500">· {pretty(view.status ?? 'unknown')}</span>
-      </h1>
+      <div>
+        <h1 className="text-2xl font-bold sm:text-3xl">Interview results</h1>
+        <p className="mt-1 text-sm capitalize text-muted">Status: {pretty(view.status ?? 'unknown')}</p>
+      </div>
 
       <Notice>{error}</Notice>
 
       {/* ------------------------------ final report ------------------------------ */}
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold">Overall report</h2>
+      <section className="card p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+          <Sparkles className="h-4 w-4 text-ai-600" aria-hidden="true" /> Overall report
+        </h2>
 
         {view.report ? (
-          <>
-            {view.report.overallScore != null && (
-              <p>
-                Overall score: <span className="text-2xl font-bold text-[#257de0]">{view.report.overallScore}</span>
-                <span className="text-slate-500"> / 100</span>
-              </p>
-            )}
-            <p className="text-sm">{view.report.summary}</p>
+          <div className="space-y-5">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+              {view.report.overallScore != null && (
+                <ScoreRing value={view.report.overallScore} caption={overallCaption(view.report.overallScore)} size={112} />
+              )}
+              <p className="flex-1 leading-relaxed">{view.report.summary}</p>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <h3 className="text-sm font-medium">Strengths</h3>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+              <div className="rounded-xl bg-emerald-50/70 p-4">
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-emerald-800">
+                  <Check className="h-4 w-4" aria-hidden="true" /> Strengths
+                </h3>
+                <ul className="space-y-1.5 text-sm">
                   {view.report.strengths.map((s, i) => <li key={i}>{s}</li>)}
-                  {view.report.strengths.length === 0 && <li className="list-none text-slate-500">None listed</li>}
+                  {view.report.strengths.length === 0 && <li className="text-muted">None listed</li>}
                 </ul>
               </div>
-              <div>
-                <h3 className="text-sm font-medium">Areas to improve</h3>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+              <div className="rounded-xl bg-amber-50/70 p-4">
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-amber-800">
+                  <TrendingUp className="h-4 w-4" aria-hidden="true" /> Areas to improve
+                </h3>
+                <ul className="space-y-1.5 text-sm">
                   {view.report.improvements.map((s, i) => <li key={i}>{s}</li>)}
-                  {view.report.improvements.length === 0 && <li className="list-none text-slate-500">None listed</li>}
+                  {view.report.improvements.length === 0 && <li className="text-muted">None listed</li>}
                 </ul>
               </div>
             </div>
-          </>
+          </div>
         ) : completed ? (
-          <div className="space-y-2">
-            <p className="text-sm text-slate-600">The interview is finished, but the written report has not been created yet.</p>
-            <button
-              onClick={generateReport}
-              disabled={reporting}
-              className="rounded bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-            >
+          <div className="space-y-3">
+            <p className="text-sm text-muted">The interview is finished, but the written report has not been created yet.</p>
+            <button onClick={generateReport} disabled={reporting} className="btn btn-ai">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
               {reporting ? 'Writing the report (10-20 s)...' : 'Generate report'}
             </button>
           </div>
         ) : (
-          <p className="text-sm text-slate-600">The report appears after all questions are answered.</p>
+          <p className="text-sm text-muted">The report appears after all questions are answered.</p>
         )}
 
-        <p className="border-t pt-2 text-xs text-slate-500">
+        <p className="mt-5 border-t border-line pt-3 text-xs text-muted">
           Scores are produced by AI from the typed answers only. They can be wrong and are meant to help a
           person decide, not to decide for them.
         </p>
       </section>
 
       {/* ------------------------------ per question ------------------------------ */}
-      <section className="space-y-3">
-        <h2 className="font-semibold">Question by question</h2>
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold">Question by question</h2>
 
-        {view.items.length === 0 && <p className="text-sm text-slate-500">No answers yet.</p>}
+        {view.items.length === 0 && <p className="text-sm text-muted">No answers yet.</p>}
 
         <ol className="space-y-4">
           {view.items.map((it) => {
             const ev = it.evaluation;
             const scored = ev && CRITERIA.some(([key]) => Number.isFinite(Number(ev[key])));
             return (
-              <li key={it.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Question {it.order}</span>
-                  {it.type && <span className="rounded bg-slate-100 px-2 py-0.5">{it.type}</span>}
+              <li key={it.id} className="card space-y-4 p-6">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-muted">Question {it.order}</span>
+                  {it.type && <span className="chip-neutral capitalize">{it.type}</span>}
                 </div>
 
-                <p className="font-medium">{it.question}</p>
+                <p className="text-lg font-bold leading-snug">{it.question}</p>
 
-                <div>
-                  <p className="text-xs font-medium uppercase text-slate-400">Answer</p>
-                  <p className="whitespace-pre-wrap text-sm">{it.answer || 'Not answered yet.'}</p>
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <p className="mb-1 text-xs font-semibold text-muted">Candidate's answer</p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{it.answer || 'Not answered yet.'}</p>
                 </div>
 
                 {scored ? (
-                  <div className="space-y-3 rounded-lg bg-slate-50 p-3">
-                    <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-4 rounded-xl border border-ai-100 bg-ai-50 p-4">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-ai-700">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> AI evaluation
+                    </p>
+                    <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                       {CRITERIA.map(([key, label]) => <ScoreBar key={key} label={label} value={ev[key]} />)}
                     </div>
-                    {ev.feedback && <p className="text-sm"><span className="font-medium">Feedback: </span>{ev.feedback}</p>}
+                    {ev.feedback && <p className="text-sm"><span className="font-semibold">Feedback: </span>{ev.feedback}</p>}
                     {ev.suggestions && (
                       <p className="text-sm">
-                        <span className="font-medium">Suggestions: </span>
+                        <span className="font-semibold">Suggestions: </span>
                         {Array.isArray(ev.suggestions) ? ev.suggestions.join(' ') : ev.suggestions}
                       </p>
                     )}
                   </div>
                 ) : (
                   it.answer && (
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted">
                       {it.evaluationStatus === 'failed'
                         ? 'AI scoring was not available for this answer.'
                         : 'This answer has not been scored yet.'}

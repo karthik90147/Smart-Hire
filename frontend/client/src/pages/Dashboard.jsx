@@ -8,49 +8,63 @@
 //
 // Backend call used:  GET /api/analytics/dashboard   (recruiter only; counts only YOUR jobs)
 //
-// Chart colour: one hue (blue) because each chart shows ONE measure. Colour is not carrying
-// any extra meaning, the labels and numbers are.
+// Chart colour: one hue (the brand indigo) because each chart shows ONE measure. Colour is not
+// carrying any extra meaning; the labels and numbers are.
 
 import { useEffect, useState } from 'react';
 import {
   Bar, BarChart, CartesianGrid, LabelList, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
+import { BarChart3, Briefcase, MessageSquareText, UserCheck, UserX, Users } from 'lucide-react';
 import api from '../services/api';
 import Notice from '../components/Notice';
+import { PageHeader, Spinner } from '../components/ui';
 import { normalizeDashboard } from '../utils/normalize';
 import { pretty } from '../constants/status';
 
-const BLUE = '#257de0';
-const INK = '#191919';
-const MUTED = '#666666';
-const GRID = '#e5e7eb';
+const BRAND = '#4f46e5';
+const INK = '#16163a';
+const MUTED = '#5b5e7e';
+const GRID = '#e4e6f2';
 
 const tooltipStyle = {
-  background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 12, color: INK,
+  background: '#ffffff', border: '1px solid #e4e6f2', borderRadius: 12, fontSize: 12, color: INK,
+  boxShadow: '0 10px 34px rgb(22 22 58 / 0.14)',
 };
 const shorten = (s) => (String(s).length > 22 ? `${String(s).slice(0, 21)}…` : s);
+
+// Pick an icon for a stat card from its label.
+function iconFor(label) {
+  const l = label.toLowerCase();
+  if (l.includes('interview')) return MessageSquareText;
+  if (l.includes('shortlist')) return UserCheck;
+  if (l.includes('reject')) return UserX;
+  if (l.includes('application')) return Users;
+  if (l.includes('job')) return Briefcase;
+  return BarChart3;
+}
 
 // A white card with a title, the chart, and the same data as a table underneath.
 function ChartCard({ title, valueLabel, rows, children }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="mb-2 font-semibold">{title}</h2>
+    <section className="card p-5">
+      <h2 className="mb-3 font-bold">{title}</h2>
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-slate-500">No data yet.</p>
+        <p className="py-10 text-center text-sm text-muted">No data yet.</p>
       ) : (
         <>
           {children}
-          <details className="mt-2 text-sm">
-            <summary className="cursor-pointer text-xs text-slate-500">View as table</summary>
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer text-xs font-medium text-muted hover:text-ink">View as table</summary>
             <table className="mt-2 w-full text-left">
               <thead>
-                <tr className="text-xs text-slate-500"><th className="py-1">Name</th><th className="py-1">{valueLabel}</th></tr>
+                <tr className="text-xs text-muted"><th className="py-1 font-medium">Name</th><th className="py-1 font-medium">{valueLabel}</th></tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.label} className="border-t border-slate-100">
-                    <td className="py-1">{r.label}</td><td className="py-1">{r.value}</td>
+                  <tr key={r.label} className="border-t border-line">
+                    <td className="py-1.5">{r.label}</td><td className="py-1.5 font-semibold">{r.value}</td>
                   </tr>
                 ))}
               </tbody>
@@ -74,8 +88,8 @@ function HorizontalBars({ rows, valueLabel }) {
           type="category" dataKey="label" width={150}
           tick={{ fill: INK, fontSize: 12 }} tickFormatter={shorten} axisLine={false} tickLine={false}
         />
-        <Tooltip cursor={{ fill: '#f1f5f9' }} contentStyle={tooltipStyle} formatter={(v) => [v, valueLabel]} />
-        <Bar dataKey="value" fill={BLUE} radius={[0, 4, 4, 0]} barSize={18}>
+        <Tooltip cursor={{ fill: '#f1f3fa' }} contentStyle={tooltipStyle} formatter={(v) => [v, valueLabel]} />
+        <Bar dataKey="value" fill={BRAND} radius={[0, 6, 6, 0]} barSize={18}>
           <LabelList dataKey="value" position="right" fill={INK} fontSize={12} />
         </Bar>
       </BarChart>
@@ -95,7 +109,7 @@ export default function Dashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p>Loading dashboard...</p>;
+  if (loading) return <div className="grid min-h-[30vh] place-items-center"><Spinner className="h-7 w-7" /></div>;
   if (!data) return <Notice>{error || 'No data'}</Notice>;
 
   const view = normalizeDashboard(data);
@@ -104,26 +118,32 @@ export default function Dashboard() {
     return (
       <div className="space-y-3">
         <Notice>The dashboard data came back in a shape this page does not know yet. Raw data:</Notice>
-        <pre className="overflow-auto rounded bg-slate-900 p-3 text-xs text-slate-100">{JSON.stringify(data, null, 2)}</pre>
+        <pre className="overflow-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">{JSON.stringify(data, null, 2)}</pre>
       </div>
     );
   }
 
-  // Status names look nicer without underscores, and the chart keeps the hiring order the server sent.
+  // Status names look nicer without underscores.
   const statusRows = view.byStatus.map((r) => ({ ...r, label: pretty(r.label) }));
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Dashboard</h1>
+      <PageHeader title="Dashboard" subtitle="How your jobs and applicants are doing. Numbers cover your own jobs only." />
 
       {view.totals.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {view.totals.map((t) => (
-            <div key={t.label} className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-2xl font-bold">{t.value}</p>
-              <p className="text-xs text-slate-500">{t.label}</p>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          {view.totals.map((t) => {
+            const Icon = iconFor(t.label);
+            return (
+              <div key={t.label} className="card p-4">
+                <span className="mb-3 grid h-9 w-9 place-items-center rounded-lg bg-brand-50 text-brand-600">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="text-3xl font-bold leading-none">{t.value}</p>
+                <p className="mt-1.5 text-xs text-muted">{t.label}</p>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -145,8 +165,8 @@ export default function Dashboard() {
             <YAxis allowDecimals={false} tick={{ fill: MUTED, fontSize: 12 }} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={tooltipStyle} formatter={(v) => [v, 'Applications']} />
             <Line
-              type="monotone" dataKey="value" stroke={BLUE} strokeWidth={2}
-              dot={{ r: 4, fill: BLUE, stroke: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }}
+              type="monotone" dataKey="value" stroke={BRAND} strokeWidth={2}
+              dot={{ r: 4, fill: BRAND, stroke: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }}
             />
           </LineChart>
         </ResponsiveContainer>

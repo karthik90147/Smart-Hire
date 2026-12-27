@@ -12,6 +12,7 @@
 
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { Spinner } from './ui';
 
 export default function ProtectedRoute({ roles, role, children }) {
   const { user, loading } = useAuth();
@@ -19,7 +20,13 @@ export default function ProtectedRoute({ roles, role, children }) {
   const allowed = roles ?? (role ? [role] : null);
 
   // While AuthContext is still checking the saved token, don't redirect yet.
-  if (loading) return <p className="p-6 text-slate-500">Loading...</p>;
+  if (loading) {
+    return (
+      <div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading">
+        <Spinner className="h-7 w-7" />
+      </div>
+    );
+  }
 
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
 

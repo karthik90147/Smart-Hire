@@ -1,20 +1,22 @@
 // MAIN AGENDA: one place for everything the frontend knows about application statuses.
-//   - STATUS_STYLE : Tailwind colours for each status badge
+//   - STATUS_STYLE : the badge colours for each status (Tailwind classes)
 //   - TRANSITIONS  : which status changes the recruiter is offered as buttons
 //   - pretty()     : "under_review" -> "under review"
 //
-// IMPORTANT: TRANSITIONS must be an exact copy of the TRANSITIONS map in
-// server/models/Application.js. The server is the real judge (it refuses invalid moves),
-// this copy only decides which buttons the recruiter sees.
+// TRANSITIONS is an exact copy of the TRANSITIONS map in Backend/models/Application.js.
+// The server is the real judge (it refuses invalid moves); this copy only decides which
+// buttons the recruiter sees.
 
+// Colour follows the meaning of the stage: grey = new, blue = being looked at,
+// green = moving forward, violet = interview stage, red = stopped.
 export const STATUS_STYLE = {
-  applied: 'bg-slate-100 text-slate-700',
-  under_review: 'bg-blue-100 text-blue-700',
-  shortlisted: 'bg-green-100 text-green-700',
-  interview_scheduled: 'bg-purple-100 text-purple-700',
-  interview_completed: 'bg-indigo-100 text-indigo-700',
-  selected: 'bg-emerald-100 text-emerald-800',
-  rejected: 'bg-red-100 text-red-700',
+  applied: 'bg-slate-100 text-slate-700 ring-slate-200',
+  under_review: 'bg-sky-50 text-sky-700 ring-sky-200',
+  shortlisted: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  interview_scheduled: 'bg-violet-50 text-violet-700 ring-violet-200',
+  interview_completed: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  selected: 'bg-green-100 text-green-800 ring-green-300',
+  rejected: 'bg-rose-50 text-rose-700 ring-rose-200',
 };
 
 export const TRANSITIONS = {

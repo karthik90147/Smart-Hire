@@ -1,6 +1,15 @@
+// MAIN AGENDA: the recruiter's job desk. Left: a form to post a new job. Right: all of your jobs
+// (open and closed) with buttons to see applicants, close or reopen, and delete.
+//
+// Backend calls: GET /api/jobs/mine, POST /api/jobs, PUT /api/jobs/:id (status), DELETE /api/jobs/:id
+// The server checks that you own a job before it lets you change or delete it.
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BarChart3, Briefcase, Lock, LockOpen, MapPin, Trash2, Users } from 'lucide-react';
 import api from '../services/api';
+import Notice from '../components/Notice';
+import { EmptyState, PageHeader } from '../components/ui';
 
 const LEVELS = ['fresher', 'junior', 'mid', 'senior'];
 const TYPES = ['full-time', 'part-time', 'internship', 'contract'];
@@ -40,7 +49,7 @@ export default function Recruiter() {
     // The skills input is one comma-separated string, but the server wants an array.
     const payload = {
       ...form,
-      skills: form.skills.split(',').map(s => s.trim()).filter(Boolean),
+      skills: form.skills.split(',').map((s) => s.trim()).filter(Boolean),
     };
     try {
       await api.post('/jobs', payload);
@@ -57,7 +66,7 @@ export default function Recruiter() {
   async function toggleStatus(job) {
     const status = job.status === 'open' ? 'closed' : 'open';
     try {
-      const res = await api.put(`/jobs/${job._id}`, { status });
+      await api.put(`/jobs/${job._id}`, { status });
       await loadJobs();
     } catch (err) {
       setMessage({ type: 'error', text: err.response?.data?.message || 'Could not update the job' });
@@ -75,64 +84,105 @@ export default function Recruiter() {
     }
   }
 
-  const input = 'w-full rounded border border-slate-300 p-2';
-
   return (
-    <div className="space-y-8">
-      {message.text && (
-        <p className={`rounded p-2 text-sm ${message.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
-          {message.text}
-        </p>
-      )}
+    <div>
+      <PageHeader
+        title="My jobs"
+        subtitle="Post a role, then review who applied."
+        action={<Link to="/recruiter/dashboard" className="btn btn-secondary btn-sm"><BarChart3 className="h-4 w-4" aria-hidden="true" /> View dashboard</Link>}
+      />
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">Post a job</h2>
-        <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-          <input className={input} name="title" placeholder="Job title" value={form.title} onChange={handleChange} required />
-          <textarea className={input} name="description" rows={5} placeholder="Description" value={form.description} onChange={handleChange} required />
-          <input className={input} name="skills" placeholder="Skills, separated by commas (React, Node, MongoDB)" value={form.skills} onChange={handleChange} />
-          <input className={input} name="location" placeholder="Location" value={form.location} onChange={handleChange} required />
-          <div className="grid grid-cols-2 gap-3">
-            <select className={input} name="experienceLevel" value={form.experienceLevel} onChange={handleChange}>
-              {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-            <select className={input} name="employmentType" value={form.employmentType} onChange={handleChange}>
-              {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <button disabled={saving} className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50">
-            {saving ? 'Posting...' : 'Post job'}
-          </button>
-        </form>
-      </section>
+      <div className="mb-6"><Notice type={message.type}>{message.text}</Notice></div>
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">My jobs</h2>
-        <ul className="space-y-2">
-          {jobs.map((job) => (
-            <li key={job._id} className="flex items-center justify-between rounded border border-slate-200 bg-white p-3">
+      <div className="grid items-start gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+        {/* ---------- post a job ---------- */}
+        <section className="card p-5 lg:sticky lg:top-24">
+          <h2 className="mb-4 text-lg font-bold">Post a job</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="title" className="label">Job title</label>
+              <input id="title" className="input" name="title" placeholder="e.g. MERN stack developer" value={form.title} onChange={handleChange} required />
+            </div>
+            <div>
+              <label htmlFor="description" className="label">Description</label>
+              <textarea id="description" className="input" name="description" rows={5} placeholder="What will this person work on?" value={form.description} onChange={handleChange} required />
+            </div>
+            <div>
+              <label htmlFor="skills" className="label">Skills</label>
+              <input id="skills" className="input" name="skills" placeholder="React, Node, MongoDB" value={form.skills} onChange={handleChange} />
+              <p className="mt-1 text-xs text-muted">Separate skills with commas.</p>
+            </div>
+            <div>
+              <label htmlFor="location" className="label">Location</label>
+              <input id="location" className="input" name="location" placeholder="e.g. Hyderabad or Remote" value={form.location} onChange={handleChange} required />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="font-medium">{job.title}</p>
-                <p className="text-sm text-slate-500">
-                  {job.location} · <span className={job.status === 'open' ? 'text-green-700' : 'text-slate-500'}>{job.status}</span>
-                </p>
+                <label htmlFor="experienceLevel" className="label">Level</label>
+                <select id="experienceLevel" className="input capitalize" name="experienceLevel" value={form.experienceLevel} onChange={handleChange}>
+                  {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
               </div>
-              <div className="flex gap-2 text-sm">
-                <Link to={`/recruiter/jobs/${job._id}/applicants`} className="rounded border px-2 py-1">
-                  Applicants
-                </Link>
-                <button onClick={() => toggleStatus(job)} className="rounded border px-2 py-1">
-                  {job.status === 'open' ? 'Close' : 'Reopen'}
-                </button>
-                <button onClick={() => handleDelete(job)} className="rounded border border-red-300 px-2 py-1 text-red-700">
-                  Delete
-                </button>
+              <div>
+                <label htmlFor="employmentType" className="label">Type</label>
+                <select id="employmentType" className="input capitalize" name="employmentType" value={form.employmentType} onChange={handleChange}>
+                  {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
               </div>
-            </li>
-          ))}
-          {jobs.length === 0 && <li className="text-sm text-slate-500">You haven't posted any jobs yet.</li>}
-        </ul>
-      </section>
+            </div>
+            <button disabled={saving} className="btn btn-primary w-full">
+              {saving ? 'Posting...' : 'Post job'}
+            </button>
+          </form>
+        </section>
+
+        {/* ---------- my jobs ---------- */}
+        <section>
+          <h2 className="mb-3 text-lg font-bold">Your postings ({jobs.length})</h2>
+          <ul className="space-y-3">
+            {jobs.map((job) => {
+              const open = job.status === 'open';
+              return (
+                <li key={job._id} className="card p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="truncate font-bold">{job.title}</h3>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+                          open ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'
+                        }`}>{job.status}</span>
+                      </div>
+                      <p className="mt-1 flex items-center gap-1 text-sm text-muted">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> {job.location}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <Link to={`/recruiter/jobs/${job._id}/applicants`} className="btn btn-soft btn-sm">
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" /> Applicants
+                      </Link>
+                      <button onClick={() => toggleStatus(job)} className="btn btn-secondary btn-sm">
+                        {open ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {open ? 'Close' : 'Reopen'}
+                      </button>
+                      <button onClick={() => handleDelete(job)} className="btn btn-danger btn-sm" aria-label={`Delete ${job.title}`}>
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+            {jobs.length === 0 && (
+              <li>
+                <EmptyState icon={Briefcase} title="You haven't posted any jobs yet">
+                  Fill in the form to publish your first role. Candidates see it on the job board right away.
+                </EmptyState>
+              </li>
+            )}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }

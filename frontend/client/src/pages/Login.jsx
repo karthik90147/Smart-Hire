@@ -1,17 +1,26 @@
+// MAIN AGENDA: let an existing user log in. On success the user goes to their own home page:
+// recruiters to /recruiter, candidates to /candidate.
+//
+// Backend call (through AuthContext.login): POST /api/auth/login, then GET /api/auth/me.
+
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import AuthShell from '../components/AuthShell';
+import Notice from '../components/Notice';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e) {
-    e.preventDefault();          // stop the browser reloading the page
+    e.preventDefault(); // stop the browser reloading the page
     setError('');
     setBusy(true);
     try {
@@ -25,18 +34,37 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen grid place-items-center bg-slate-50 p-4">
-      <form onSubmit={handleSubmit}  className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold text-slate-900 cursor-zoom-out">Log in </h1>
-        {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-        <input className="w-full rounded border border-slate-300 p-2" type="email" placeholder="Email"
-               value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="w-full rounded border border-slate-300 p-2" type="password" placeholder="Password"
-               value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <button disabled={busy} className="w-full rounded bg-indigo-600 p-2 font-medium text-white disabled:opacity-50 cursor-pointer transition-transform duration-200 ease-in-out hover:scale-95 active:scale-90 ">
+    <AuthShell title="Welcome back" subtitle="Log in to continue to your jobs, applications and interviews.">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Notice>{error}</Notice>
+
+        <div>
+          <label htmlFor="email" className="label">Email</label>
+          <input id="email" className="input" type="email" autoComplete="email" placeholder="you@example.com"
+            value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
+
+        <div>
+          <label htmlFor="password" className="label">Password</label>
+          <div className="relative">
+            <input id="password" className="input pr-11" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
+              placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <button type="button" onClick={() => setShowPassword((s) => !s)}
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted hover:text-ink"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}>
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <button disabled={busy} className="btn btn-primary w-full py-3">
           {busy ? 'Logging in...' : 'Log in'}
         </button>
+
+        <p className="text-center text-sm text-muted">
+          New here? <Link to="/register" className="link">Create an account</Link>
+        </p>
       </form>
-    </main>
+    </AuthShell>
   );
 }
