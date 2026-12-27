@@ -33,14 +33,14 @@ router.post('/generate', auth, aiLimit, allowRoles('recruiter'), async (req, res
     if (found.status) return res.status(found.status).json({ message: found.message });
     const { application } = found;
 
+    if (await Interview.exists({ application: application._id })) {
+      return res.status(409).json({ message: 'An interview already exists for this application' });
+    }
     if (application.status !== 'shortlisted') {
       return res.status(400).json({ message: `Only shortlisted applicants can be interviewed (current status: ${application.status})` });
     }
     if (!application.resume?.extractedText) {
       return res.status(400).json({ message: 'This resume has no readable text. Ask the candidate to upload it again.' });
-    }
-    if (await Interview.exists({ application: application._id })) {
-      return res.status(409).json({ message: 'An interview already exists for this application' });
     }
 
     let generated;
@@ -78,6 +78,17 @@ router.post('/generate', auth, aiLimit, allowRoles('recruiter'), async (req, res
     return res.status(201).json({ interview, questions });
   } catch (err) {
     res.status(400).json({ message: 'Invalid application id' });
+  }
+});
+router.get('/mine', auth, allowRoles('candidate'), async (req, res) => {
+  try {
+    const apps = await Application.find({ candidate: req.user.id }).select('_id');
+    const interviews = await Interview.find({ application: { $in: apps.map(a => a._id) } })
+      .populate({ path: 'application', select: 'job', populate: { path: 'job', select: 'title location' } })
+      .sort({ createdAt: -1 });
+    res.json(interviews);
+  } catch (err) {
+    res.status(500).json({ message: 'Could not load your interviews' });
   }
 });
 router.post('/:id/start', auth, allowRoles('candidate'), async (req, res) => {

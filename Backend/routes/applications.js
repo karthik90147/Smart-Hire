@@ -47,7 +47,10 @@ router.get('/job/:jobId', auth, allowRoles('recruiter'), async (req, res) => {
       return res.status(403).json({ message: 'You are not the owner of this job' });
     }
 
-    const applications = await Application.find({ job: req.params.jobId }).populate('candidate', 'name email');
+    const applications = await Application.find({ job: job._id })
+  .populate('candidate', 'name email headline skills experienceYears')
+  .populate('resume', 'fileName')
+  .sort({ createdAt: -1 });
     res.json(applications);
   } catch (err) {
     res.status(400).json({ message: 'Invalid job id' });

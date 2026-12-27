@@ -7,15 +7,49 @@ const { cleanupJobs } = require('../services/cleanup');
 const router = express.Router();
 
 // Public: list open jobs, newest first
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 router.get('/', async (req, res) => {
   try {
-    const jobs = await Job.find({ status: 'open' }).sort({ createdAt: -1 });
+    const { search, experienceLevel, employmentType, location } = req.query;
+    const filter = { status: 'open' };
+
+    
+    if (typeof experienceLevel === 'string' && experienceLevel.trim() !== '') {
+      filter.experienceLevel = experienceLevel;
+    }
+
+   
+    if (typeof employmentType === 'string' && employmentType.trim() !== '') {
+      filter.employmentType = employmentType;
+    }
+
+    
+    if (typeof location === 'string' && location.trim() !== '') {
+      filter.location = { $regex: escapeRegex(location.slice(0, 50)), $options: 'i' };
+    }
+
+    if (typeof search === 'string' && search.trim() !== '') {
+      const rx = { $regex: escapeRegex(search.slice(0, 50)), $options: 'i' };
+      filter.$or = [{ title: rx }, { skills: rx }];
+    }
+
+    const jobs = await Job.find(filter).sort({ createdAt: -1 }).limit(50);
     res.json(jobs);
   } catch (err) {
     res.status(500).json({ message: 'Something went wrong' });
   }
 });
-
+router.get('/mine', auth, allowRoles('recruiter'), async (req, res) => {
+  try {
+    const jobs = await Job.find({ recruiter: req.user.id }).sort({ createdAt: -1 });
+    res.json(jobs);
+  } catch (err) {
+    res.status(500).json({ message: 'Could not load your jobs' });
+  }
+});
 // Public: one job
 router.get('/:id', async (req, res) => {
   try {
@@ -81,9 +115,6 @@ router.delete('/:id', auth, allowRoles('recruiter'), async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to delete this job' });
     }
    await cleanupJobs([job._id]);   // deletes related data, then the job itself
-    res.json({ message: 'Job deleted' });
-
-    await cleanupJobs([job._id]);
     res.json({ message: 'Job deleted' });
   } catch (err) {
     res.status(400).json({ message: 'Invalid job id' });
