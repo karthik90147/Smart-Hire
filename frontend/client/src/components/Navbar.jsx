@@ -1,4 +1,10 @@
-import { Link, useNavigate } from 'react-router-dom';
+// MAIN AGENDA: the top menu bar. It changes with who is logged in:
+//   visitor    -> Jobs, Login, Register
+//   candidate  -> Jobs, My page, Profile, Logout
+//   recruiter  -> Jobs, My jobs, Dashboard, Profile, Logout
+// It is shown on every page inside <Layout />.
+
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -6,39 +12,48 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   function handleLogout() {
-    
     logout();
     navigate('/login');
   }
 
+  const links = [{ to: '/jobs', label: 'Jobs' }];
+  if (user?.role === 'candidate') links.push({ to: '/candidate', label: 'My page' });
+  if (user?.role === 'recruiter') {
+    links.push({ to: '/recruiter', label: 'My jobs' });
+    links.push({ to: '/recruiter/dashboard', label: 'Dashboard' });
+  }
+  if (user) links.push({ to: '/profile', label: 'Profile' });
+
+  // NavLink tells us isActive, so the current page is highlighted. `end` stops
+  // "/recruiter" from also lighting up on "/recruiter/dashboard".
+  const linkClass = ({ isActive }) =>
+    `rounded px-2 py-1 text-sm ${isActive ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`;
+
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <nav className="mx-auto flex max-w-5xl items-center justify-between p-4">
-        <Link to="/" className="text-lg font-semibold text-indigo-600">AI SmartHire</Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link to="/jobs">Jobs</Link>
-          {user?.role === 'recruiter' ? (
-            <Link to="/recruiter" className="text-slate-600 hover:text-indigo-600">
-              Dashboard
-            </Link>
-          ) : user?.role === 'candidate' ? (
-            <Link to="/candidate" className="text-slate-600 hover:text-indigo-600">
-              My applications
-            </Link>
-          ) : null}
+    <nav className="border-b border-slate-200 bg-white">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 p-3">
+        <Link to="/jobs" className="text-lg font-bold text-indigo-600">AI SmartHire</Link>
+
+        <div className="flex flex-wrap items-center gap-1">
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to} end className={linkClass}>{l.label}</NavLink>
+          ))}
+
           {user ? (
             <>
-              <span className="text-slate-500">{user.name}</span>
-              <button onClick={handleLogout} className="rounded bg-slate-800 px-3 py-1 text-white">Log out</button>
+              <span className="ml-2 hidden text-sm text-slate-500 sm:inline">{user.name}</span>
+              <button onClick={handleLogout} className="ml-2 rounded border border-slate-300 px-2 py-1 text-sm">
+                Logout
+              </button>
             </>
           ) : (
             <>
-              <Link to="/login">Log in</Link>
-              <Link to="/register" className="rounded bg-indigo-600 px-3 py-1 text-white">Sign up</Link>
+              <NavLink to="/login" className={linkClass}>Login</NavLink>
+              <NavLink to="/register" className={linkClass}>Register</NavLink>
             </>
           )}
         </div>
-      </nav>
-    </header>
+      </div>
+    </nav>
   );
 }

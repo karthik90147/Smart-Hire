@@ -91,6 +91,32 @@ router.get('/mine', auth, allowRoles('candidate'), async (req, res) => {
     res.status(500).json({ message: 'Could not load your interviews' });
   }
 });
+
+// Recruiter: which applicants of MY job already have an interview (used by the Applicants page).
+router.get('/job/:jobId', auth, allowRoles('recruiter'), async (req, res) => {
+  try {
+    if (!/^[a-f\d]{24}$/i.test(req.params.jobId)) {
+      return res.status(400).json({ message: 'Invalid job id' });
+    }
+
+    const job = await Job.findById(req.params.jobId).select('recruiter');
+    if (!job) return res.status(404).json({ message: 'Job not found' });
+
+    // Ownership: only the recruiter who posted the job may see its interviews.
+    if (job.recruiter.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'You do not own this job' });
+    }
+
+    const applications = await Application.find({ job: job._id }).select('_id');
+    const interviews = await Interview.find({
+      application: { $in: applications.map((a) => a._id) },
+    }).select('application status completedAt');
+
+    res.json(interviews);
+  } catch (err) {
+    res.status(500).json({ message: 'Could not load interviews' });
+  }
+});
 router.post('/:id/start', auth, allowRoles('candidate'), async (req, res) => {
   try {
     const found = await loadCandidateInterview(req.params.id, req.user.id);
