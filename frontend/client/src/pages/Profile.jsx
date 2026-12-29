@@ -1,32 +1,47 @@
-// MAIN AGENDA: let any logged-in user edit their own profile and change their password.
+// MAIN AGENDA: one "My profile" page.
+//   Everyone sees:    Profile details (name, phone, headline, skills, experience)
+//   Candidates also:  Resume tools (resume score + job fit) and Learning plan (skills to learn)
+// The active tab lives in the address (?tab=tools or ?tab=learning) so links can open a tab directly.
+// There is deliberately no "change password" form here any more (the server route still exists).
 //
 // Backend calls used:
-//   GET /api/auth/me        load the current profile
-//   PUT /api/auth/me        save name, phone, headline, skills, experienceYears
-//                           (the server whitelists these fields, so role/email can never be changed)
-//   PUT /api/auth/password  change password (needs the current one)
-//
-// Email and role are shown but not editable: the server would ignore them anyway.
+//   GET /api/auth/me                 load the profile
+//   PUT /api/auth/me                 save name, phone, headline, skills, experienceYears
+//   GET /api/resume-checks/mine      saved resume checks (candidates), shared by the two extra tabs
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Notice from '../components/Notice';
 import { Avatar, PageHeader, Spinner } from '../components/ui';
+import ResumeTools from '../components/ResumeTools';
+import LearningTab from '../components/LearningTab';
 
-// The body field names your PUT /auth/password route reads.
-const CURRENT_FIELD = 'currentPassword';
-const NEW_FIELD = 'newPassword';
+const TABS = [
+  { id: 'details', label: 'Profile details' },
+  { id: 'tools', label: 'Resume tools' },
+  { id: 'learning', label: 'Learning plan' },
+];
 
 export default function Profile() {
-  const { setUser } = useAuth(); // lets us refresh the name shown in the navbar after saving
+  const { user, setUser } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const isCandidate = user?.role === 'candidate';
+  const tabs = isCandidate ? TABS : TABS.slice(0, 1);
+  const requested = params.get('tab');
+  const tab = tabs.some((t) => t.id === requested) ? requested : 'details';
+  const [checks, setChecks] = useState([]); // lets us refresh the name shown in the navbar after saving
   const [form, setForm] = useState(null);
   const [account, setAccount] = useState({ email: '', role: '' });
-  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [profileMsg, setProfileMsg] = useState({ type: '', text: '' });
-  const [pwMsg, setPwMsg] = useState({ type: '', text: '' });
   const [saving, setSaving] = useState(false);
-  const [changing, setChanging] = useState(false);
+
+  const loadChecks = useCallback(() => {
+    if (!isCandidate) return;
+    api.get('/resume-checks/mine').then((res) => setChecks(res.data)).catch(() => {});
+  }, [isCandidate]);
+  useEffect(() => { loadChecks(); }, [loadChecks]);
 
   useEffect(() => {
     api.get('/auth/me')
@@ -77,30 +92,32 @@ export default function Profile() {
     }
   }
 
-  async function changePassword(e) {
-    e.preventDefault();
-    setPwMsg({ type: '', text: '' });
-    // Quick checks for a friendly message. The server checks again.
-    if (pw.next.length < 8) return setPwMsg({ type: 'error', text: 'The new password must be at least 8 characters.' });
-    if (pw.next !== pw.confirm) return setPwMsg({ type: 'error', text: 'The two new passwords do not match.' });
-
-    setChanging(true);
-    try {
-      await api.put('/auth/password', { [CURRENT_FIELD]: pw.current, [NEW_FIELD]: pw.next });
-      setPw({ current: '', next: '', confirm: '' });
-      setPwMsg({ type: 'success', text: 'Password changed' });
-    } catch (err) {
-      setPwMsg({ type: 'error', text: err.response?.data?.message || 'Could not change the password' });
-    } finally {
-      setChanging(false);
-    }
-  }
-
   return (
-    <div className="mx-auto max-w-2xl">
-      <PageHeader title="My profile" subtitle="Keep your details up to date. Recruiters see your name, headline and skills." />
+    <div className={`mx-auto ${tab === 'details' ? 'max-w-2xl' : 'max-w-3xl'}`}>
+      <PageHeader
+        title="My profile"
+        subtitle={isCandidate ? 'Your details, resume checks and what to learn next.' : 'Keep your details up to date.'}
+      />
 
-      <div className="space-y-6">
+      {tabs.length > 1 && (
+        <div role="tablist" aria-label="Profile sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+          {tabs.map((t) => (
+            <button
+              key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`}
+              onClick={() => setParams(t.id === 'details' ? {} : { tab: t.id })}
+              className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold ${
+                tab === t.id ? 'border-brand-600 text-brand-700' : 'border-transparent text-muted hover:text-ink'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === 'details' && (
+          <div className="space-y-6">
         <form onSubmit={saveProfile} className="card space-y-5 p-6">
           <div className="flex items-center gap-4 border-b border-line pb-5">
             <Avatar name={form.name} className="h-14 w-14 text-lg" />
@@ -139,30 +156,10 @@ export default function Profile() {
           <Notice type={profileMsg.type}>{profileMsg.text}</Notice>
           <button disabled={saving} className="btn btn-primary">{saving ? 'Saving...' : 'Save profile'}</button>
         </form>
-
-        <form onSubmit={changePassword} className="card space-y-5 p-6">
-          <h2 className="text-lg font-bold">Change password</h2>
-          <div>
-            <label htmlFor="current" className="label">Current password</label>
-            <input id="current" className="input" type="password" autoComplete="current-password"
-              value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required />
           </div>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="next" className="label">New password</label>
-              <input id="next" className="input" type="password" autoComplete="new-password" placeholder="8 or more characters"
-                value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required />
-            </div>
-            <div>
-              <label htmlFor="confirm" className="label">Repeat new password</label>
-              <input id="confirm" className="input" type="password" autoComplete="new-password"
-                value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} required />
-            </div>
-          </div>
-
-          <Notice type={pwMsg.type}>{pwMsg.text}</Notice>
-          <button disabled={changing} className="btn btn-secondary">{changing ? 'Changing...' : 'Change password'}</button>
-        </form>
+        )}
+        {tab === 'tools' && <ResumeTools onChanged={loadChecks} />}
+        {tab === 'learning' && <LearningTab checks={checks} onChanged={loadChecks} />}
       </div>
     </div>
   );
