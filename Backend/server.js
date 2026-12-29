@@ -40,6 +40,7 @@ app.use('/api/resumes', require('./routes/resumes'));
 app.use('/api/analyses', require('./routes/analyses'));
 app.use('/api/interviews', require('./routes/interviews'));
 app.use('/api/analytics', require('./routes/analytics'));
+app.use('/api/resume-checks', require('./routes/resumeChecks'));
 app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
 
 app.use((err, req, res, next) => {

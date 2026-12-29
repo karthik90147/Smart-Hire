@@ -4,6 +4,7 @@ const InterviewQuestion = require('../models/InterviewQuestion');
 const InterviewResponse = require('../models/InterviewResponse');
 const ResumeAnalysis = require('../models/ResumeAnalysis');
 const Job = require('../models/Job');
+const ResumeCheck = require('../models/ResumeCheck');
 
 async function cleanupJobs(jobIds) {
   const ids = Array.isArray(jobIds) ? jobIds : [jobIds];
@@ -24,6 +25,9 @@ async function cleanupJobs(jobIds) {
     await ResumeAnalysis.deleteMany({ application: { $in: applicationIds } });
     await Application.deleteMany({ _id: { $in: applicationIds } });
   }
+
+  // A candidate's own fit checks for these jobs would point at nothing, so they go too.
+  await ResumeCheck.deleteMany({ job: { $in: ids } });
 
   await Job.deleteMany({ _id: { $in: ids } });
 }

@@ -26,6 +26,15 @@ const userSchema = new mongoose.Schema(
       isActive: { type: Boolean,
         default: true,
       },
+
+      // Profile details. The Profile page saves these through PUT /api/auth/me.
+      phone: { type: String, trim: true, maxlength: 20 },
+      headline: { type: String, trim: true, maxlength: 120 },
+      skills: {
+        type: [{ type: String, trim: true, maxlength: 40 }],
+        validate: [(list) => list.length <= 30, 'You can list up to 30 skills'],
+      },
+      experienceYears: { type: Number, min: 0, max: 60 },
   },
   { timestamps: true }
 );
