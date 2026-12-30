@@ -1,7 +1,7 @@
 // MAIN AGENDA: the map of the whole website. Each <Route> says "when the address bar shows
 // this path, show this page". Groups of routes are wrapped in guards:
 //
-//   public            /login /register /jobs /jobs/:id
+//   public            /login /login/candidate /login/recruiter /register /jobs /jobs/:id
 //   recruiter only    /recruiter  /recruiter/dashboard  /recruiter/jobs/:jobId/applicants
 //   candidate only    /candidate  /interview/:id
 //   any logged in     /profile    /interview/:id/results
@@ -32,6 +32,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/login/:role" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
       <Route element={<Layout />}>

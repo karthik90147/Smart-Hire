@@ -42,7 +42,7 @@ export default function ApplyBox({ jobId }) {
         <h2 className="font-bold">Interested in this role?</h2>
         <p className="text-sm text-muted">Log in as a candidate to apply.</p>
         <div className="flex gap-2">
-          <Link to="/login" className="btn btn-primary btn-sm">Log in</Link>
+          <Link to="/login/candidate" className="btn btn-primary btn-sm">Log in</Link>
           <Link to="/register" className="btn btn-secondary btn-sm">Sign up</Link>
         </div>
       </div>
