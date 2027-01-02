@@ -8,35 +8,45 @@
    2. @layer base  page-wide defaults (background, text colour, keyboard focus ring).
    3. components   reusable classes (.btn, .card, .input ...) so pages stay short and consistent.
 
-   Colour meaning used across the app:
-     indigo = main actions and navigation     violet = anything done by AI
-     green / amber / rose = status and score  slate = secondary text and borders */
+   Colour meaning used across the app (palette taken from the reference design):
+     bright blue = main actions and navigation     lavender rose = anything done by AI
+     green / orange / rose = status and score      slate = secondary text and borders */
 
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/inter";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --color-canvas: #f5f6fb;   /* page background: a cool grey, so white cards stand out */
-  --color-ink: #16163a;      /* main text: deep indigo-black, softer than pure black */
-  --color-muted: #5b5e7e;    /* secondary text */
-  --color-line: #e4e6f2;     /* borders and dividers */
+  --color-canvas: #f6f8fc;   /* page background: a cool off-white, so white cards stand out */
+  --color-ink: #0f1b33;      /* main text: deep navy, softer than pure black */
+  --color-muted: #5d6b82;    /* secondary text */
+  --color-line: #e3e9f3;     /* borders and dividers */
 
-  --color-brand-50: #eef0ff;
-  --color-brand-100: #e0e3ff;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-900: #2b2878;
+  /* "Bright Blue": actions, links, the active item in the sidebar */
+  --color-brand-50: #eaf2fd;
+  --color-brand-100: #d6e6fb;
+  --color-brand-500: #3b82f0;
+  --color-brand-600: #2a6fdb;
+  --color-brand-700: #1f5ab8;
+  --color-brand-900: #0c2b5b;
 
-  --color-ai-50: #f6f1ff;    /* AI features always use violet, so people learn "violet = AI" */
-  --color-ai-100: #ebe1ff;
-  --color-ai-600: #7c3aed;
-  --color-ai-700: #6d28d9;
+  /* "Lavender Rose": always means "the AI did this", so people learn it quickly */
+  --color-ai-50: #fbf0fc;
+  --color-ai-100: #f6ddf8;
+  --color-ai-600: #a33bb5;
+  --color-ai-700: #862c97;
 
-  --shadow-card: 0 1px 2px rgb(22 22 58 / 0.04), 0 6px 20px rgb(22 22 58 / 0.05);
-  --shadow-pop: 0 10px 34px rgb(22 22 58 / 0.14);
+  /* "Green Thumb" and "Pastel Orange": soft fills for tiles, pills and charts */
+  --color-mint-50: #edfaef;
+  --color-mint-100: #d3f3d8;
+  --color-mint-700: #1d6b34;
+  --color-peach-50: #fdf0e6;
+  --color-peach-100: #fbdcc5;
+  --color-peach-700: #9a4a16;
+
+  --shadow-card: 0 1px 2px rgb(15 27 51 / 0.04), 0 8px 24px rgb(15 27 51 / 0.04);
+  --shadow-pop: 0 10px 34px rgb(15 27 51 / 0.14);
 }
 
 @layer base {
@@ -44,7 +54,7 @@
     @apply bg-canvas font-sans text-ink antialiased;
   }
   h1, h2, h3 {
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
   /* Visible focus for keyboard users (Tab key) */
   :focus-visible {
@@ -63,15 +73,15 @@
 @layer components {
   /* ---------- surfaces ---------- */
   .card {
-    @apply rounded-2xl border border-line bg-white shadow-card;
+    @apply rounded-3xl border border-line bg-white shadow-card;
   }
 
   /* ---------- buttons: use as  className="btn btn-primary" ---------- */
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-sm {
-    @apply rounded-lg px-3 py-1.5 text-xs;
+    @apply rounded-full px-3.5 py-1.5 text-xs;
   }
   .btn-primary {
     @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700;
@@ -94,13 +104,13 @@
     @apply mb-1.5 block text-sm font-medium text-ink;
   }
   .input {
-    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50;
+    @apply w-full rounded-2xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50;
   }
 
   /* Dropdowns: hide the browser's own arrow and draw one that matches the design */
   select.input {
     @apply cursor-pointer appearance-none pr-10;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%235b5e7e'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%235d6b82'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.8rem center;
     background-size: 1.1rem;
@@ -108,10 +118,10 @@
 
   /* ---------- small pieces ---------- */
   .chip {
-    @apply inline-flex items-center rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700;
+    @apply inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700;
   }
   .chip-neutral {
-    @apply inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700;
+    @apply inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700;
   }
   .link {
     @apply font-semibold text-brand-600 hover:underline;

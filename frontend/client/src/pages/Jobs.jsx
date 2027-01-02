@@ -6,6 +6,7 @@
 // Backend call: GET /api/jobs?search=&location=&experienceLevel=&employmentType=
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Briefcase, Clock, MapPin, SearchX, Search } from 'lucide-react';
 import api from '../services/api';
@@ -14,9 +15,14 @@ import { EmptyState } from '../components/ui';
 
 export default function Jobs() {
   const [jobs, setJobs] = useState([]);
-  const [filters, setFilters] = useState({ search: '', experienceLevel: '', employmentType: '', location: '' });
+  const [params] = useSearchParams();   // the sidebar search box sends people here as /jobs?search=react
+  const [filters, setFilters] = useState({ search: params.get('search') || '', experienceLevel: '', employmentType: '', location: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // A new search typed in the sidebar while already on this page updates the box
+  const urlSearch = params.get('search') || '';
+  useEffect(() => { setFilters((f) => ({ ...f, search: urlSearch })); }, [urlSearch]);
 
   useEffect(() => {
     // Wait 400 ms after the last keystroke, so we don't call the API for every letter

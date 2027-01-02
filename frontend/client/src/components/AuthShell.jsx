@@ -29,7 +29,7 @@ export default function AuthShell({ title, subtitle, children }) {
           </h2>
           <ul className="mt-8 space-y-5">
             {POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-indigo-100">
+              <li key={text} className="flex items-start gap-3 text-brand-100">
                 <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -39,7 +39,7 @@ export default function AuthShell({ title, subtitle, children }) {
           </ul>
         </div>
 
-        <p className="text-xs text-indigo-200">Built with the MERN stack and Gemini.</p>
+        <p className="text-xs text-brand-100">Built with the MERN stack and Gemini.</p>
       </aside>
 
       <section className="grid place-items-center px-4 py-10 sm:px-8">

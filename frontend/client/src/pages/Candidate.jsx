@@ -1,20 +1,26 @@
-// MAIN AGENDA: the candidate's home page. Three things in one place:
-//   1. My interviews     start or continue an AI text interview that a recruiter created for you
-//   2. My applications   every job you applied to and its current status
-//   3. My resumes        upload a PDF resume (up to 2 MB) and see the ones you already have
+// MAIN AGENDA: the candidate's overview page. From top to bottom:
+//   1. a greeting and a "next step" card that tells you the single most useful thing to do now
+//   2. four KPI tiles: applications, interviews waiting, your latest resume score, skills to learn
+//   3. My interviews      start or continue an AI text interview that a recruiter created for you
+//   4. My applications    every job you applied to and its current status
+//   5. My resumes         upload a PDF resume (up to 2 MB) and see the ones you already have
 //
 // Backend calls: GET /api/resumes/mine, GET /api/applications/mine, GET /api/interviews/mine,
-//                POST /api/resumes (multipart file upload)
+//                GET /api/resume-checks/mine, POST /api/resumes (multipart file upload)
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, FileText, MessageSquareText, Play, Upload } from 'lucide-react';
+import { ArrowRight, BookOpen, Briefcase, FileText, Gauge, MessageSquareText, Play, Upload } from 'lucide-react';
 import api from '../services/api';
 import Notice from '../components/Notice';
-import { EmptyState, PageHeader, StatusBadge } from '../components/ui';
+import { EmptyState, KpiTile, PageHeader, StatusBadge } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
+import { buildLearningList, loadLearned } from '../utils/learning';
 import { pretty } from '../constants/status';
 
 export default function Candidate() {
+  const { user } = useAuth();
+  const [checks, setChecks] = useState([]);
   const [resumes, setResumes] = useState([]);
   const [applications, setApplications] = useState([]);
   const [interviews, setInterviews] = useState([]);
@@ -32,6 +38,8 @@ export default function Candidate() {
       setResumes(r.data);
       setApplications(a.data);
       setInterviews(i.data);
+      // Saved resume checks only feed two tiles, so a failure here must not break the page.
+      api.get('/resume-checks/mine').then((c) => setChecks(c.data)).catch(() => {});
     } catch {
       setMessage({ type: 'error', text: 'Could not load your data' });
     }
@@ -68,9 +76,48 @@ export default function Candidate() {
     }
   }
 
+  // ----- numbers for the tiles and the next-step card, all from data we already loaded -----
+  const waiting = interviews.filter((i) => i.status === 'scheduled' || i.status === 'in_progress');
+  const latestScore = checks.find((c) => c.kind === 'resume_score')?.result?.overallScore;   // /mine is newest first
+  const learned = loadLearned(user?._id);
+  const toLearn = buildLearningList(checks).filter((s) => !learned.includes(s.skill.toLowerCase())).length;
+
+  let next;
+  if (waiting.length) {
+    const w = waiting[0];
+    next = { text: `Your interview for ${w.application?.job?.title ?? 'a job'} is ready.`, to: `/interview/${w._id}`, cta: w.status === 'scheduled' ? 'Start interview' : 'Continue interview' };
+  } else if (resumes.length === 0) {
+    next = { text: 'Upload your resume so you can check it and apply.', to: '/profile?tab=tools', cta: 'Upload below', anchor: true };
+  } else if (applications.length === 0) {
+    next = { text: 'You have not applied yet. Browse open roles and apply with one click.', to: '/jobs', cta: 'Browse jobs' };
+  } else if (latestScore == null) {
+    next = { text: 'Score your resume to see what to improve before the next application.', to: '/profile?tab=tools', cta: 'Score my resume' };
+  } else {
+    next = { text: 'Check your resume against a job to see which skills to learn next.', to: '/profile?tab=tools', cta: 'Check my fit' };
+  }
+
   return (
     <div>
-      <PageHeader title="My page" subtitle="Your interviews, applications and resumes in one place." />
+      <PageHeader title={`Hello, ${String(user?.name ?? '').split(' ')[0] || 'there'}`} subtitle="Your interviews, applications and resumes in one place." />
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-brand-900 p-6 text-white">
+        <div>
+          <p className="text-sm text-brand-100">Your next step</p>
+          <p className="mt-1 max-w-xl text-lg font-medium">{next.text}</p>
+        </div>
+        {!next.anchor && (
+          <Link to={next.to} className="btn bg-white text-brand-900 hover:bg-brand-50">
+            {next.cta} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+
+      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <KpiTile icon={Briefcase} label="Applications" value={applications.length} tone="blue" />
+        <KpiTile icon={MessageSquareText} label="Interviews waiting" value={waiting.length} tone="lavender" />
+        <KpiTile icon={Gauge} label="Latest resume score" value={latestScore ?? '-'} pill={latestScore == null ? 'Not scored yet' : undefined} tone="green" />
+        <KpiTile icon={BookOpen} label="Skills to learn" value={toLearn} tone="orange" />
+      </div>
 
       <div className="mb-6"><Notice type={message.type}>{message.text}</Notice></div>
 
@@ -78,12 +125,12 @@ export default function Candidate() {
         <div className="space-y-6">
           {/* ---------- interviews ---------- */}
           <section>
-            <h2 className="mb-3 text-lg font-bold">My interviews</h2>
+            <h2 className="mb-3 text-lg font-semibold">My interviews</h2>
             <ul className="space-y-3">
               {interviews.map((i) => (
                 <li key={i._id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-ai-50 text-ai-600">
+                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-ai-50 text-ai-600">
                       <MessageSquareText className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
@@ -114,7 +161,7 @@ export default function Candidate() {
 
           {/* ---------- applications ---------- */}
           <section>
-            <h2 className="mb-3 text-lg font-bold">My applications</h2>
+            <h2 className="mb-3 text-lg font-semibold">My applications</h2>
             <ul className="space-y-3">
               {applications.map((a) => (
                 <li key={a._id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
@@ -144,9 +191,9 @@ export default function Candidate() {
 
         {/* ---------- resumes ---------- */}
         <aside className="card p-5 lg:sticky lg:top-24">
-          <h2 className="text-lg font-bold">My resumes</h2>
+          <h2 className="text-lg font-semibold">My resumes</h2>
 
-          <label className={`mt-4 flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center transition-colors hover:border-brand-500 hover:bg-brand-50 ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
+          <label className={`mt-4 flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 px-4 py-6 text-center transition-colors hover:border-brand-500 hover:bg-brand-50 ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
             <Upload className="h-5 w-5 text-brand-600" aria-hidden="true" />
             <span className="text-sm font-semibold">{uploading ? 'Uploading...' : 'Upload PDF resume'}</span>
             <span className="text-xs text-muted">PDF with selectable text, up to 2 MB. Scanned images are not supported yet.</span>
@@ -155,7 +202,7 @@ export default function Candidate() {
 
           <ul className="mt-4 space-y-2">
             {resumes.map((r) => (
-              <li key={r._id} className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
+              <li key={r._id} className="flex items-center gap-2.5 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm">
                 <FileText className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate font-medium">{r.fileName}</span>
                 <span className="shrink-0 text-xs text-muted">{new Date(r.createdAt).toLocaleDateString()}</span>

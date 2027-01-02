@@ -8,15 +8,15 @@
 // buttons the recruiter sees.
 
 // Colour follows the meaning of the stage: grey = new, blue = being looked at,
-// green = moving forward, violet = interview stage, red = stopped.
+// green = moving forward, lavender = interview stage, orange = stopped.
 export const STATUS_STYLE = {
   applied: 'bg-slate-100 text-slate-700 ring-slate-200',
-  under_review: 'bg-sky-50 text-sky-700 ring-sky-200',
-  shortlisted: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  interview_scheduled: 'bg-violet-50 text-violet-700 ring-violet-200',
-  interview_completed: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  selected: 'bg-green-100 text-green-800 ring-green-300',
-  rejected: 'bg-rose-50 text-rose-700 ring-rose-200',
+  under_review: 'bg-brand-50 text-brand-700 ring-brand-100',
+  shortlisted: 'bg-mint-50 text-mint-700 ring-mint-100',
+  interview_scheduled: 'bg-ai-50 text-ai-700 ring-ai-100',
+  interview_completed: 'bg-brand-50 text-brand-700 ring-brand-100',
+  selected: 'bg-mint-100 text-mint-700 ring-mint-100',
+  rejected: 'bg-peach-50 text-peach-700 ring-peach-100',
 };
 
 export const TRANSITIONS = {

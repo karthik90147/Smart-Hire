@@ -5,7 +5,9 @@
 //   EmptyState   what a list shows when it has nothing yet (and what to do next)
 //   StatusBadge  the coloured pill for an application status
 //   Avatar       a round badge with a person's initials
-//   ScoreRing    the circular gauge for AI scores (the signature element of this app)
+//   ScoreRing    the circular gauge for AI scores
+//   KpiTile      a big number with a label, an icon and an optional small pill (dashboards)
+//   InsightNote  a short sentence under a chart, written by our own code from the real numbers
 //
 // The CSS classes (card, btn, chip ...) come from index.css.
 
@@ -20,7 +22,7 @@ export function PageHeader({ title, subtitle, action }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-1 max-w-xl text-sm text-muted">{subtitle}</p>}
       </div>
       {action}
@@ -77,7 +79,7 @@ export function ScoreRing({ value, max = 100, size = 96, caption }) {
     <div className="flex flex-col items-center gap-1.5">
       <div className="relative" style={{ width: size, height: size }} role="img" aria-label={`Score ${valid ? n : 'unknown'} out of ${max}`}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e4e6f2" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e3e9f3" strokeWidth={stroke} />
           <circle
             cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={tone} strokeWidth={stroke}
             strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - fraction)}
@@ -104,4 +106,37 @@ export function matchCaption(score) {
   if (n >= 70) return 'Strong match';
   if (n >= 40) return 'Partial match';
   return 'Weak match';
+}
+
+// Tones for KpiTile icons and pills: the four colours of the palette.
+const TONES = {
+  blue: { tile: 'bg-brand-50 text-brand-700', pill: 'bg-brand-50 text-brand-700' },
+  lavender: { tile: 'bg-ai-50 text-ai-700', pill: 'bg-ai-50 text-ai-700' },
+  green: { tile: 'bg-mint-50 text-mint-700', pill: 'bg-mint-100 text-mint-700' },
+  orange: { tile: 'bg-peach-50 text-peach-700', pill: 'bg-peach-100 text-peach-700' },
+};
+
+export function KpiTile({ icon: Icon, label, value, pill, tone = 'blue' }) {
+  const t = TONES[tone] ?? TONES.blue;
+  return (
+    <div className="card p-5">
+      <div className="flex items-start justify-between gap-2">
+        <span className={`grid h-10 w-10 place-items-center rounded-2xl ${t.tile}`}>
+          {Icon && <Icon className="h-5 w-5" aria-hidden="true" />}
+        </span>
+        {pill && <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${t.pill}`}>{pill}</span>}
+      </div>
+      <p className="mt-4 text-3xl font-semibold leading-none">{value}</p>
+      <p className="mt-1.5 text-sm text-muted">{label}</p>
+    </div>
+  );
+}
+
+export function InsightNote({ children }) {
+  if (!children) return null;
+  return (
+    <p className="mt-4 rounded-2xl bg-slate-50 py-3 pl-4 pr-4 text-sm text-ink" style={{ borderLeft: '4px solid var(--color-brand-600)' }}>
+      {children}
+    </p>
+  );
 }
